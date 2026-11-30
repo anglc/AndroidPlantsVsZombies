@@ -22,7 +22,15 @@ Kotlin 原生 Android 客户端，支持手机与平板横屏触控。
 - 阳光、割草机、胜负结算
 - 设计分辨率 800×600，letterbox 适配手机/平板
 
-## 构建 APK
+## 下载 APK（GitHub Releases）
+
+- 持续更新（`android-kotlin` 自动构建）：https://github.com/anglc/AndroidPlantsVsZombies/releases/tag/latest-debug  
+- 直接下载最新包：https://github.com/anglc/AndroidPlantsVsZombies/releases/download/latest-debug/PlantsVsZombies-debug.apk  
+- 版本标签发行版：https://github.com/anglc/AndroidPlantsVsZombies/releases  
+
+推送到 `android-kotlin` 或打 `v*` 标签会触发 [GitHub Actions](https://github.com/anglc/AndroidPlantsVsZombies/actions) 自动编译并上传 APK。也可在 Actions 页手动 **Run workflow**。
+
+## 本地构建 APK
 
 环境：JDK 17+、Android SDK（API 34）
 

@@ -1,0 +1,85 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [android-kotlin, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: android/**/*.gradle*
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+            dist/PlantsVsZombies-debug.apk
+          ls -lh dist/PlantsVsZombies-debug.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlantsVsZombies-debug-apk
+          path: dist/PlantsVsZombies-debug.apk
+          if-no-files-found: error
+
+      # Push to android-kotlin / manual run → refresh continuous prerelease
+      - name: Publish latest-debug prerelease
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/android-kotlin')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-debug
+          name: Latest Debug APK
+          prerelease: true
+          generate_release_notes: true
+          files: dist/PlantsVsZombies-debug.apk
+          body: |
+            自动构建的 Debug 安装包（随 `android-kotlin` 分支更新）。
+
+            - 包名：`com.anglc.plantsvszombies`
+            - 无广告、无内购
+            - 仅供个人学习 / 非商业使用
+
+            ### 下载
+            本页 Assets 中的 `PlantsVsZombies-debug.apk`
+
+      # Annotated version tags like v1.0.0 → formal release
+      - name: Publish versioned release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PlantsVsZombies-debug.apk
+          generate_release_notes: true
+          body: |
+            Debug APK for tag `${{ github.ref_name }}`.
+
+            仅供个人学习 / 非商业使用。安装前请允许「未知来源」。
